@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KUBO</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ember:#ff4d6d;--azure:#4361ee;--jade:#06d6a0;--amber:#ffd166;
+  --board:#0d0d18;--surf:#141428;--dark:#07070f;
+  --t:#f0f0f0;--dim:rgba(255,255,255,.35);
+  --cw:70px;--ch:102px;--cr:11px;
+}
+html,body{height:100%;background:var(--board);color:var(--t);font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+
+/* ─── SCREENS ─── */
+.scr{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+.scr.on{display:flex}
+
+/* ─── SETUP ─── */
+#s-setup{background:radial-gradient(ellipse at 30% 40%,#1a0a2e 0%,#060d1a 70%)}
+.logo{font-size:clamp(4rem,13vw,6rem);font-weight:900;letter-spacing:.15em;line-height:1;margin-bottom:.2rem}
+.logo .lk{color:#ff4d6d}.logo .lu{color:#ffd166}.logo .lb{color:#fff}.logo .lo{color:#06d6a0}
+.tagline{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:1.8rem}
+.sg{margin-bottom:1.1rem;text-align:center}
+.slbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.35);margin-bottom:.45rem}
+.chips{display:flex;gap:.5rem;justify-content:center}
+.chip{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.13);color:var(--t);padding:.42rem 1.1rem;border-radius:30px;cursor:pointer;font-size:.8rem;font-weight:600;transition:all .15s}
+.chip:hover{border-color:rgba(255,255,255,.4)}
+.chip.on-p{background:#ff6fa3;border-color:#ff6fa3;color:#fff}
+.chip.on-y{background:#ffd700;border-color:#ffd700;color:#000}
+.go{background:linear-gradient(135deg,#ffd700,#ff9900);color:#000;border:none;padding:.7rem 2.4rem;border-radius:30px;font-size:.95rem;font-weight:800;cursor:pointer;letter-spacing:.05em;margin-top:.8rem;transition:transform .12s,box-shadow .15s;box-shadow:0 4px 20px rgba(255,215,0,.3)}
+.go:hover{transform:scale(1.05);box-shadow:0 6px 28px rgba(255,215,0,.5)}
+.hint{font-size:.6rem;color:rgba(255,255,255,.2);text-align:center;max-width:340px;line-height:1.7;margin-top:1rem}
+
+/* ─── PEEK ─── */
+#s-peek{background:var(--dark)}
+.pk-h{font-size:1.25rem;font-weight:800;text-align:center;margin-bottom:.25rem}
+.pk-s{font-size:.78rem;color:rgba(255,255,255,.45);max-width:320px;text-align:center;line-height:1.5;margin-bottom:1rem}
+.pk-row{display:flex;gap:8px;justify-content:center;margin-bottom:.8rem}
+.pk-slot{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.pk-pos{font-size:.55rem;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.06em}
+
+/* ─── GAME ─── */
+#s-game{background:var(--board);justify-content:flex-start;padding:5px 7px;gap:4px}
+
+/* ─── TOP BAR ─── */
+.topbar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:2px 4px;flex-shrink:0}
+.ti{font-size:.72rem;font-weight:600;color:rgba(255,255,255,.65)}
+.kb-flag{background:#c0392b;color:#fff;font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:20px;display:none}
+.sc-row{display:flex;gap:.35rem}
+.sc-pill{font-size:.66rem;background:rgba(0,0,0,.4);border-radius:20px;padding:2px 8px}
+
+/* ─── BOARD ─── */
+.board{flex:1;display:grid;width:100%;max-width:880px;gap:6px}
+
+/* ─── PLAYER ZONE ─── */
+.zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;padding:4px;transition:box-shadow .4s,background .4s}
+.zone.active-zone{background:rgba(255,215,0,.05);box-shadow:0 0 0 2px rgba(255,215,0,.55),0 0 20px rgba(255,215,0,.15)}
+.pname-row{display:flex;align-items:center;gap:5px}
+.pname{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.5);transition:color .3s}
+.zone.active-zone .pname{color:#ffd700}
+.turn-arrow{font-size:.75rem;color:#ffd700;animation:pulse 1s infinite}
+.ai-badge{font-size:.58rem;background:rgba(255,255,255,.08);border-radius:10px;padding:1px 5px;color:rgba(255,255,255,.4)}
+.p-hand{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.card-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.pos-dot{width:16px;height:4px;border-radius:3px;background:rgba(255,255,255,.12)}
+.pos-dot.known{background:rgba(255,215,0,.4)}
+
+/* ─── CENTER ─── */
+.center-zone{display:flex;align-items:center;justify-content:center}
+.piles{display:flex;gap:16px;align-items:flex-end}
+.pile-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pile-lbl{font-size:.57rem;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.28)}
+.pile-cnt{font-size:.5rem;color:rgba(255,255,255,.2)}
+.empty-pile{width:var(--cw);height:var(--ch);border:2px dashed rgba(255,255,255,.12);border-radius:var(--cr);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.15);font-size:.8rem}
+
+/* ─── CARDS ─── */
+.card{width:var(--cw);height:var(--ch);border-radius:var(--cr);border:2px solid transparent;
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex-shrink:0;user-select:none;transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
+/* BACK — einheitlich für alle Karten */
+.card.back{background:#13132a;border-color:rgba(255,255,255,.16);
+  background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0,rgba(255,255,255,.035) 1px,transparent 0,transparent 50%),
+  repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0,rgba(255,255,255,.035) 1px,transparent 0,transparent 50%);
+  background-size:13px 13px}
+/* FACES */
+.card.ember{background:linear-gradient(145deg,#2a0810,#551224);border-color:#ff4d6d;color:#ffb3c1}
+.card.azure{background:linear-gradient(145deg,#060e2e,#0e1c55);border-color:#4361ee;color:#a0b4ff}
+.card.jade{background:linear-gradient(145deg,#01201a,#044535);border-color:#06d6a0;color:#6ef5d0}
+.card.amber{background:linear-gradient(145deg,#271900,#4a3200);border-color:#ffd166;color:#ffe9a0}
+/* States */
+.card.can{cursor:pointer}
+.card.can:hover{transform:translateY(-6px);box-shadow:0 10px 25px rgba(0,0,0,.6)}
+.card.hi{border-color:#ffd700!important;transform:translateY(-8px)!important;box-shadow:0 0 22px rgba(255,215,0,.5)!important}
+.card.swap-hi{border-color:#ffd166!important;transform:translateY(-10px) scale(1.06)!important;box-shadow:0 0 0 3px rgba(255,209,102,.5),0 0 28px rgba(255,209,102,.45)!important;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease!important;z-index:10;position:relative}
+.card.deal-in{animation:dealIn .3s cubic-bezier(.175,.885,.32,1.275)}
+.cv{position:absolute;top:3px;left:5px;font-size:.68rem;font-weight:800;line-height:1.1}
+.cv.br{top:auto;left:auto;bottom:3px;right:5px;transform:rotate(180deg)}
+.cval{font-size:1.45rem;font-weight:900;line-height:1;margin-top:2px}
+.cact{font-size:.38rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+.cact.peek-c{color:#ff6fa3}.cact.spy-c{color:#5dd4f0}.cact.swap-c{color:#7dcf7d}
+.known-tag{position:absolute;top:3px;right:4px;background:rgba(255,215,0,.85);color:#000;font-size:.52rem;font-weight:800;border-radius:4px;padding:1px 3px;line-height:1.2}
+
+/* ─── TURN BANNER ─── */
+.turn-banner{width:100%;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.3);border-radius:8px;
+  padding:5px 12px;text-align:center;font-size:.82rem;font-weight:700;color:#ffd700;
+  animation:bannerPop .4s cubic-bezier(.175,.885,.32,1.275);flex-shrink:0;display:none}
+.turn-banner.on{display:block}
+
+/* ─── ACTION BAR ─── */
+.actbar{width:100%;background:rgba(0,0,0,.4);border-radius:10px;padding:7px 10px;flex-shrink:0}
+.drawn-preview{display:none;align-items:center;gap:10px;justify-content:center;margin-bottom:6px;padding:5px;background:rgba(255,255,255,.04);border-radius:8px}
+.drawn-lbl{font-size:.68rem;color:rgba(255,255,255,.45)}
+.act-msg{font-size:.78rem;color:#ffd700;font-weight:600;text-align:center;margin-bottom:5px;min-height:1em}
+.brow{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.btn{padding:5px 12px;border-radius:20px;border:none;cursor:pointer;font-size:.72rem;font-weight:700;
+  transition:transform .1s,opacity .12s;letter-spacing:.03em}
+.btn:hover:not([disabled]){transform:scale(1.06)}
+.btn[disabled]{opacity:.3;cursor:default}
+.pri{background:linear-gradient(135deg,#ffd700,#ffa500);color:#000}
+.sec{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15)}
+.sec:hover:not([disabled]){background:rgba(255,255,255,.18)}
+.dan{background:#c0392b;color:#fff}
+.kubo-btn{background:linear-gradient(135deg,#e74c3c,#922b21);color:#fff;font-weight:800;font-size:.78rem;padding:6px 16px;box-shadow:0 2px 10px rgba(231,76,60,.3)}
+.action-feed{width:100%;min-height:1.9em;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden}
+.action-feed .af-inner{display:none;font-size:.74rem;font-weight:600;color:#e0e0e0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4px 12px;text-align:center;animation:slideUp .3s ease-out}
+.action-feed .af-inner.on{display:block}
+.af-who{color:#ffd700;font-weight:800}
+.af-src-pile{color:#5dd4f0}
+.af-src-disc{color:#ffc93c}
+
+/* ─── SCORE ─── */
+#s-score{background:var(--board);gap:10px;padding:14px}
+.sc-title{font-size:1.2rem;font-weight:800;color:#ffd700;text-align:center}
+.sc-hands{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.hblk{text-align:center}.hname{font-size:.62rem;color:rgba(255,255,255,.4);margin-bottom:3px}
+.hcards{display:flex;gap:3px}
+.sc-tbl{background:rgba(0,0,0,.35);border-radius:10px;overflow:hidden;width:100%;max-width:420px}
+.sr{display:grid;grid-template-columns:1fr auto auto;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.05);font-size:.78rem;gap:8px;align-items:center}
+.sr:last-child{border:none}.sr.hdr{font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.3)}
+.sr.win{background:rgba(255,215,0,.07);color:#ffd700}.sp{font-size:.56rem;color:rgba(255,255,255,.35)}
+
+/* ─── GAMEOVER ─── */
+#s-gameover{background:var(--dark);gap:10px;padding:20px}
+
+/* ─── MODAL ─── */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:300}
+#modal.on{display:flex}
+.mbox{background:linear-gradient(160deg,#0d1f3c,#16213e);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:22px;max-width:440px;width:92%;text-align:center;animation:modalPop .25s cubic-bezier(.175,.885,.32,1.275)}
+.mt{font-size:1.1rem;font-weight:800;color:#ffd700;margin-bottom:6px}
+.mm{font-size:.78rem;color:rgba(255,255,255,.6);line-height:1.5;margin-bottom:10px}
+.mc{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.mb{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+
+/* ─── ANIMATIONS ─── */
+@keyframes dealIn{from{transform:scale(0) rotate(-15deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes bannerPop{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+@keyframes modalPop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes cardFlip{0%{transform:rotateY(90deg) scale(.8)}100%{transform:rotateY(0) scale(1)}}
+@keyframes cardNew{from{transform:translateY(-18px) scale(.78);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes cardDiscard{0%{transform:scale(1);opacity:1}100%{transform:scale(.7) translateY(12px);opacity:0}}
+@keyframes cardDraw{from{transform:translateX(-20px) scale(.85);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
+.flip-in{animation:cardFlip .28s ease-out}
+.card-new{animation:cardNew .3s cubic-bezier(.175,.885,.32,1.275)}
+.card-draw{animation:cardDraw .25s ease-out}
+.slide-up{animation:slideUp .3s ease-out}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div id="s-setup" class="scr on">
+  <div class="logo"><span class="lk">K</span><span class="lu">U</span><span class="lb">B</span><span class="lo">O</span></div>
+  <div class="tagline">Minimal Card Edition</div>
+  <div class="sg">
+    <div class="slbl">Players</div>
+    <div class="chips" id="cnt-chips">
+      <button class="chip" onclick="pickN(2)">2 Players</button>
+      <button class="chip" onclick="pickN(3)">3 Players</button>
+      <button class="chip" onclick="pickN(4)">4 Players</button>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="slbl">House Rules</div>
+    <div class="chips"><button class="chip" id="sw-chip" onclick="toggleSwap()">Swap Opponents: OFF</button></div>
+  </div>
+  <div class="sg">
+    <div class="slbl">Mode</div>
+    <div class="chips"><button class="chip" id="mp-chip" onclick="toggleMP()">🌐 Online: OFF</button></div>
+  </div>
+  <button class="go" onclick="startGame()">DEAL CARDS ⚡</button>
+  <div class="hint">You vs AI · Peek 7–8 · Spy 9–10 · Swap 11–12 · First over 100 pts loses</div>
+</div>
+
+<!-- ══ MULTIPLAYER LOBBY ══ -->
+<div id="s-mp" class="scr">
+  <div class="logo" style="font-size:3rem"><span class="lk">K</span><span class="lu">U</span><span class="lb">B</span><span class="lo">O</span></div>
+  <div class="tagline">Online Mode</div>
+  <div id="mp-status" style="font-size:.82rem;color:rgba(255,255,255,.5);margin-bottom:1rem;text-align:center;max-width:320px"></div>
+  <div id="mp-code-box" style="display:none;text-align:center;margin-bottom:1rem">
+    <div class="slbl">Room Code — teile es mit deinen Freunden</div>
+    <div id="mp-code" onclick="copyCode()" style="font-size:2.6rem;font-weight:900;letter-spacing:.3em;color:#ffd700;cursor:pointer;margin:.5rem 0;padding:.4rem 1rem;border-radius:10px;border:2px solid rgba(255,215,0,.3)"></div>
+    <div style="font-size:.58rem;color:rgba(255,255,255,.2)">Klicken zum Kopieren</div>
+  </div>
+  <div id="mp-join-box" style="display:none;margin-bottom:1rem;text-align:center">
+    <input id="mp-join-input" placeholder="XXXXXX" maxlength="6"
+      style="background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);color:#fff;
+      padding:.55rem 1rem;border-radius:8px;font-size:1.5rem;text-align:center;
+      text-transform:uppercase;width:200px;letter-spacing:.25em;outline:none">
+  </div>
+  <div id="mp-players" style="margin-bottom:1rem;text-align:center;min-height:60px"></div>
+  <div class="brow" id="mp-btns"></div>
+  <button class="btn sec" onclick="goMenu()" style="margin-top:.9rem;font-size:.72rem">← Zurück</button>
+</div>
+
+<!-- ══ PEEK ══ -->
+<div id="s-peek" class="scr">
+  <div class="pk-h" id="pk-h"></div>
+  <div class="pk-s" id="pk-s"></div>
+  <div class="pk-row" id="pk-row"></div>
+  <div style="font-size:.74rem;color:rgba(255,255,255,.4);margin-bottom:.7rem" id="pk-note"></div>
+  <div class="brow" id="pk-btns"></div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="s-game" class="scr">
+  <div class="topbar">
+    <div class="ti" id="turn-ti"></div>
+    <div class="kb-flag" id="kb-flag"></div>
+    <div class="sc-row" id="sc-row"></div>
+  </div>
+  <div class="turn-banner" id="turn-banner"></div>
+  <div class="board" id="board"></div>
+  <div class="actbar">
+    <div class="drawn-preview" id="drawn-prev"></div>
+    <div class="act-msg" id="act-msg"></div>
+    <div class="brow" id="act-btns"></div>
+  </div>
+  <div class="action-feed" id="logbar"><div class="af-inner" id="af-inner"></div></div>
+</div>
+<!-- Flying card overlay — cards animate here during moves -->
+<div id="card-fly-layer" style="position:fixed;inset:0;pointer-events:none;z-index:490"></div>
+
+<!-- ══ SCORE ══ -->
+<div id="s-score" class="scr">
+  <div class="sc-title" id="sc-title"></div>
+  <div class="sc-hands" id="sc-hands"></div>
+  <div class="sc-tbl" id="sc-tbl"></div>
+  <div class="brow" style="margin-top:8px">
+    <button class="btn pri" id="sc-next">Next Round →</button>
+    <button class="btn sec" onclick="goMenu()">Menu</button>
+  </div>
+</div>
+
+<!-- ══ GAMEOVER ══ -->
+<div id="s-gameover" class="scr">
+  <div style="font-size:2.6rem">🏆</div>
+  <div style="font-size:1.6rem;font-weight:800;color:#ffd700" id="go-title"></div>
+  <div style="font-size:.78rem;color:rgba(255,255,255,.4)" id="go-sub"></div>
+  <div class="sc-tbl" id="go-tbl" style="max-width:340px;margin-top:.8rem"></div>
+  <button class="btn pri" style="margin-top:1rem" onclick="goMenu()">Play Again</button>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div id="modal">
+  <div class="mbox">
+    <div class="mt" id="mt"></div>
+    <div class="mm" id="mm"></div>
+    <div class="mc" id="mc"></div>
+    <div class="mb" id="mb"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// SVG CARD ART — minimalistisch
+// ══════════════════════════════════════════════
+
+// Einheitliche Kartenrückseite (für alle Suits gleich)
+function svgBack(){
+  return `<svg viewBox="0 0 56 80" width="42" height="60" style="display:block;opacity:.22">
+    <polygon points="28,5 51,18 51,62 28,75 5,62 5,18" fill="none" stroke="white" stroke-width="1.8"/>
+    <polygon points="28,15 43,24 43,56 28,65 13,56 13,24" fill="none" stroke="white" stroke-width="1.1"/>
+    <circle cx="28" cy="40" r="6" fill="white" opacity=".55"/>
+    <circle cx="28" cy="40" r="2.5" fill="white" opacity=".8"/>
+  </svg>`;
+}
+
+// Suit-Icons für Face-Cards (geometrisch, minimal)
+function svgSuitIcon(suit){
+  const icons={
+    'ember':`<svg viewBox="0 0 56 56" width="34" height="34" style="display:block">
+      <polygon points="28,6 50,28 28,50 6,28" fill="currentColor" opacity=".2"/>
+      <polygon points="28,16 40,28 28,40 16,28" fill="currentColor" opacity=".22"/>
+    </svg>`,
+    'azure':`<svg viewBox="0 0 56 56" width="34" height="34" style="display:block">
+      <circle cx="28" cy="28" r="20" fill="currentColor" opacity=".18"/>
+      <circle cx="28" cy="28" r="11" fill="currentColor" opacity=".2"/>
+    </svg>`,
+    'jade':`<svg viewBox="0 0 56 56" width="34" height="34" style="display:block">
+      <polygon points="28,5 52,47 4,47" fill="currentColor" opacity=".18"/>
+      <polygon points="28,17 43,43 13,43" fill="currentColor" opacity=".2"/>
+    </svg>`,
+    'amber':`<svg viewBox="0 0 56 56" width="34" height="34" style="display:block">
+      <polygon points="28,5 34,21 51,21 38,32 43,49 28,39 13,49 18,32 5,21 22,21" fill="currentColor" opacity=".2"/>
+    </svg>`
+  };
+  return icons[suit]||'';
+}
+
+// ══════════════════════════════════════════════
+// MULTIPLAYER (PeerJS — gratis, kein Account)
+// ══════════════════════════════════════════════
+const MP={on:false,mode:null,peer:null,conns:[],myPI:0};
+
+function toggleMP(){
+  MP.on=!MP.on;
+  const c=document.getElementById('mp-chip');
+  c.textContent=`🌐 Online: ${MP.on?'ON':'OFF'}`;
+  c.classList.toggle('on-y',MP.on);
+}
+
+function mpGoLobby(){
+  show('s-mp');
+  MP.conns=[];MP.mode=null;
+  document.getElementById('mp-status').textContent='Host einen neuen Raum oder tritt einem bei.';
+  document.getElementById('mp-code-box').style.display='none';
+  document.getElementById('mp-join-box').style.display='none';
+  document.getElementById('mp-players').innerHTML='';
+  const btns=document.getElementById('mp-btns');btns.innerHTML='';
+  addB(btns,'🏠 Raum erstellen','pri',mpDoHost);
+  addB(btns,'🔗 Beitreten','sec',mpShowJoin);
+}
+
+function mpDoHost(){
+  MP.mode='host';MP.myPI=0;
+  document.getElementById('mp-btns').innerHTML='';
+  document.getElementById('mp-status').textContent='Verbinde…';
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const peerId='kubo-'+code.toLowerCase();
+  const peer=new Peer(peerId,{debug:0});
+  MP.peer=peer;
+  peer.on('open',()=>{
+    document.getElementById('mp-code-box').style.display='block';
+    document.getElementById('mp-code').textContent=code;
+    document.getElementById('mp-status').textContent=`Warte auf ${CFG.n-1} Spieler…`;
+    mpRefreshList(1);
+  });
+  peer.on('connection',conn=>{
+    const pi=MP.conns.length+1;
+    if(pi>=CFG.n){conn.close();return;}
+    MP.conns.push(conn);
+    conn.on('open',()=>{
+      conn.send({type:'welcome',pi,n:CFG.n});
+      mpRefreshList(1+MP.conns.length);
+      if(MP.conns.length===CFG.n-1){
+        document.getElementById('mp-status').textContent='Alle verbunden! Starte…';
+        setTimeout(()=>startGame(),900);
+      }
+    });
+    conn.on('data',data=>mpHostReceive(data,pi));
+    conn.on('close',()=>{document.getElementById('mp-status').textContent='Ein Spieler hat die Verbindung getrennt.';});
+  });
+  peer.on('error',e=>{document.getElementById('mp-status').textContent='Fehler: '+e.type+'. Seite neu laden.';});
+}
+
+function mpShowJoin(){
+  document.getElementById('mp-join-box').style.display='block';
+  const btns=document.getElementById('mp-btns');btns.innerHTML='';
+  addB(btns,'🔗 Verbinden','pri',mpDoJoin);
+  addB(btns,'← Zurück','sec',mpGoLobby);
+}
+
+function mpDoJoin(){
+  const code=document.getElementById('mp-join-input').value.trim().toUpperCase();
+  if(code.length<6){document.getElementById('mp-status').textContent='Bitte den 6-stelligen Code eingeben.';return;}
+  MP.mode='guest';
+  document.getElementById('mp-status').textContent='Verbinde…';
+  document.getElementById('mp-btns').innerHTML='';
+  const peer=new Peer(undefined,{debug:0});
+  MP.peer=peer;
+  peer.on('open',()=>{
+    const conn=peer.connect('kubo-'+code.toLowerCase());
+    MP.conns=[conn];
+    conn.on('open',()=>{
+      document.getElementById('mp-status').textContent='Verbunden! Warte auf Host…';
+      conn.on('data',mpGuestReceive);
+    });
+    conn.on('error',()=>{document.getElementById('mp-status').textContent='Verbindung fehlgeschlagen. Code prüfen.';});
+  });
+  peer.on('error',e=>{document.getElementById('mp-status').textContent='Fehler: '+e.type;});
+}
+
+function mpRefreshList(connected){
+  const names=['Du','Raven','Gordon','Alfred'].slice(0,CFG.n);
+  document.getElementById('mp-players').innerHTML=names.map((n,i)=>
+    `<div style="font-size:.78rem;color:${i<connected?'#06d6a0':'rgba(255,255,255,.3)'};margin:.22rem 0">
+      ${i<connected?'●':'○'} ${n}${i===0?' (Host)':''}</div>`).join('');
+}
+
+function copyCode(){
+  const c=document.getElementById('mp-code').textContent;
+  navigator.clipboard?.writeText(c);
+  const s=document.getElementById('mp-status');
+  s.textContent='Kopiert! ✓';
+  setTimeout(()=>s.textContent='Teile diesen Code mit deinen Freunden.',1500);
+}
+
+// HOST: Aktion vom Gast empfangen, ausführen, broadcasten
+function mpHostReceive(data,fromPI){
+  if(!data||data.type!=='action')return;
+  if(G.cur!==fromPI)return;
+  mpExec(data.name,data.args||{});
+}
+
+// HOST: vollständigen G-State an alle Gäste senden
+function mpBroadcast(){
+  if(!MP.on||MP.mode!=='host'||!MP.conns.length)return;
+  const state=JSON.parse(JSON.stringify(G));
+  MP.conns.forEach(conn=>{if(conn.open)conn.send({type:'state',G:state});});
+}
+
+// GAST: State oder Nachrichten vom Host empfangen
+function mpGuestReceive(data){
+  if(data.type==='welcome'){
+    MP.myPI=data.pi;CFG.n=data.n;
+    const names=['Du','Raven','Gordon','Alfred'];
+    document.getElementById('mp-status').textContent=`Du bist "${names[data.pi]}". Warte auf Host…`;
+  } else if(data.type==='state'){
+    G=data.G;
+    // Privates Modal (Peek/Spy) nur für diesen Gast
+    if(G._guestModal&&G._guestModal.pi===MP.myPI){
+      const m=G._guestModal;
+      show('s-game');renderGame();
+      showModal(m.title,m.msg,[m.html],[{txt:'Got it!',cls:'pri',fn:()=>{hideModal();mpSend('modalOk');}}]);
+      return;
+    }
+    if(G.phase==='play'){show('s-game');renderGame();flashTurn();}
+    else if(G.phase==='score'&&G._score){
+      const{gains,specs,hs,kami}=G._score;
+      renderScore(gains,specs,hs,kami);
+    } else if(G.phase==='gameover'){showGameOver();}
+  }
+}
+
+// GAST: Aktion an Host senden
+function mpSend(name,args={}){
+  if(MP.conns[0]?.open)MP.conns[0].send({type:'action',name,args});
+}
+
+// HOST: Aktion nach Name ausführen (kommt von Gast)
+function mpExec(name,args){
+  ({
+    drawPile:humanDrawPile, drawDisc:humanDrawDisc, discardDrawn:humanDiscardDrawn,
+    keepReplace:()=>doKeepReplace(args.ci), discReplace:()=>doDiscReplace(args.ci),
+    useAction:humanUseAction,
+    peekAct:()=>doPeekAct(args.ci), spyAct:()=>doSpyAct(args.pi,args.ci),
+    swapMy:()=>doSwapMy(args.ci), swapOpp:()=>doSwapOpp(args.pi,args.ci),
+    swOpp1:()=>doSwOpp1(args.pi,args.ci), swOpp2:()=>doSwOpp2(args.pi,args.ci),
+    callKubo:humanCallKubo, cancelAct:cancelAct, putCardBack:putCardBack,
+    startMatch:startMatch, toggleMatchSel:()=>toggleMatchSel(args.ci),
+    confirmMatch:doConfirmMatch, startDrawnMatch:startDrawnMatch,
+    confirmDrawnMatch:doDrawnMatch, nextRound:()=>newRound(),
+    modalOk:()=>{G._guestModal=null;hideModal();endTurn();}
+  })[name]?.();
+}
+
+// ══════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════
+const SUITS = ['ember','azure','jade','amber'];
+const ACT   = {7:'Peek',8:'Peek',9:'Spy',10:'Spy',11:'Swap',12:'Swap'};
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let CFG = {n:2, swapOpp:false};
+let G   = null;
+
+function fresh(){
+  return {round:0,phase:'peek',players:[],draw:[],disc:[],cur:0,
+    drawnCard:null,drawnFrom:null,ap:null,ad:{},
+    kuboCaller:null,finalLeft:0,lastWinners:[],log:''};
+}
+
+// ══════════════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════════════
+function pickN(n){
+  CFG.n=n;
+  document.querySelectorAll('#cnt-chips .chip').forEach((b,i)=>{
+    b.classList.toggle('on-p',i+2===n);
+  });
+}
+function toggleSwap(){
+  CFG.swapOpp=!CFG.swapOpp;
+  const c=document.getElementById('sw-chip');
+  c.textContent=`Swap Opponents: ${CFG.swapOpp?'ON':'OFF'}`;
+  c.classList.toggle('on-y',CFG.swapOpp);
+}
+function goMenu(){
+  G=null;
+  if(MP.peer){try{MP.peer.destroy();}catch(e){}}
+  MP.peer=null;MP.conns=[];MP.mode=null;
+  show('s-setup');
+}
+
+// ══════════════════════════════════════════════
+// DECK
+// ══════════════════════════════════════════════
+function makeDeck(){
+  const cards=[],dist=[{v:0,c:2}];
+  for(let v=1;v<=12;v++) dist.push({v,c:4});
+  dist.push({v:13,c:2});
+  let id=0,si=0;
+  dist.forEach(({v,c})=>{for(let i=0;i<c;i++) cards.push({id:id++,value:v,suit:SUITS[si++%4]});});
+  return shuffle(cards);
+}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+// ══════════════════════════════════════════════
+// START
+// ══════════════════════════════════════════════
+function startGame(){
+  if(MP.on&&MP.mode===null){mpGoLobby();return;}
+  G=fresh();G.round=0;
+  const names=MP.on?['Du','Raven','Gordon','Alfred']:['You','Raven','Gordon','Alfred'];
+  G.players=names.slice(0,CFG.n).map((name,i)=>({
+    id:i,name,isAI:MP.on?false:i!==0,hand:[],known:{},totalScore:0
+  }));
+  newRound();
+}
+
+function newRound(){
+  G.round++;
+  G.phase='peek';
+  Object.assign(G,{kuboCaller:null,finalLeft:0,drawnCard:null,drawnFrom:null,ap:null,ad:{},log:''});
+  const deck=makeDeck();
+  G.players.forEach(p=>{p.hand=[deck.pop(),deck.pop(),deck.pop(),deck.pop()];p.known={};});
+  G.draw=deck; G.disc=[G.draw.pop()];
+
+  if(G.round===1){
+    G.cur=0|Math.random()*CFG.n;
+  } else {
+    const lw=G.lastWinners;
+    if(lw.length===1){G.cur=lw[0];}
+    else{
+      const b=lw.map(i=>({i,s:G.players[i].totalScore})).sort((a,b)=>a.s-b.s);
+      const lo=b[0].s,tied=b.filter(x=>x.s===lo);
+      G.cur=tied[0|Math.random()*tied.length].i;
+    }
+  }
+  beginPeek();
+}
+
+// ══════════════════════════════════════════════
+// PEEK PHASE
+// ══════════════════════════════════════════════
+let PK={};
+function beginPeek(){
+  if(MP.on){beginPlay();return;} // Online: Peek-Phase überspringen
+  PK={pi:0,sel:[],showing:false};peekStep();
+}
+function peekStep(){
+  while(PK.pi<CFG.n && G.players[PK.pi].isAI){
+    shuffle([0,1,2,3]).slice(0,2).forEach(i=>{G.players[PK.pi].known[i]=true;});
+    PK.pi++;
+  }
+  if(PK.pi>=CFG.n){beginPlay();return;}
+  PK.sel=[];PK.showing=false;
+  renderPeek();
+}
+function renderPeek(){
+  show('s-peek');
+  document.getElementById('pk-h').textContent=`Round ${G.round} — Peek at 2 Cards`;
+  document.getElementById('pk-s').textContent=PK.showing
+    ? '⚠️ Memorise these! They go face-down afterwards.'
+    : 'Click 2 of your cards to secretly peek at them.';
+  document.getElementById('pk-note').textContent=PK.showing?'':` ${PK.sel.length}/2 selected`;
+
+  const row=document.getElementById('pk-row');
+  row.innerHTML='';
+  G.players[PK.pi].hand.forEach((card,i)=>{
+    const face=PK.showing&&PK.sel.includes(i);
+    const sel=PK.sel.includes(i);
+    const slot=document.createElement('div');
+    slot.className='pk-slot';
+    const peekCardHTML = face
+      ? faceCardHTML(card,sel,false)
+      : `<div class="card back${sel?' hi':''} can">
+           <div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%">
+             ${svgBack()}
+           </div>
+         </div>`;
+    slot.innerHTML=`${peekCardHTML}<div class="pk-pos">Pos ${i+1}</div>`;
+    if(!PK.showing) slot.addEventListener('click',()=>togglePK(i));
+    row.appendChild(slot);
+  });
+
+  const btns=document.getElementById('pk-btns');
+  btns.innerHTML='';
+  if(!PK.showing){
+    const b=mkBtn('Reveal','pri',doRevealPeek,PK.sel.length!==2);
+    btns.appendChild(b);
+  } else {
+    btns.appendChild(mkBtn("Got it, I remember →",'pri',doConfirmPeek));
+  }
+}
+function togglePK(i){
+  if(PK.showing)return;
+  const p=PK.sel.indexOf(i);
+  if(p>=0)PK.sel.splice(p,1);
+  else if(PK.sel.length<2)PK.sel.push(i);
+  renderPeek();
+}
+function doRevealPeek(){PK.showing=true;PK.sel.forEach(i=>{G.players[PK.pi].known[i]=true;});renderPeek();}
+function doConfirmPeek(){PK.pi++;peekStep();}
+
+// ══════════════════════════════════════════════
+// MAIN GAME
+// ══════════════════════════════════════════════
+function beginPlay(){
+  G.phase='play';
+  show('s-game');
+  renderGame();
+  flashTurn();
+  if(G.players[G.cur].isAI) setTimeout(aiTurn,1200);
+}
+
+function flashTurn(){
+  const banner=document.getElementById('turn-banner');
+  if(G.cur===MP.myPI&&!G.players[G.cur].isAI){
+    banner.textContent='⚡ YOUR TURN — draw a card, match, or call KUBO';
+    banner.classList.add('on');
+  } else {
+    banner.classList.remove('on');
+  }
+}
+
+function renderGame(){
+  renderTopBar();
+  renderBoard();
+  renderActBar();
+  const af=document.getElementById('af-inner');
+  if(G.log){
+    af.classList.remove('on');
+    af.innerHTML=G.log;
+    void af.offsetWidth;
+    af.classList.add('on');
+  } else {af.innerHTML='';af.classList.remove('on');}
+  if(MP.on&&MP.mode==='host') mpBroadcast();
+}
+
+function renderTopBar(){
+  document.getElementById('turn-ti').textContent=`Round ${G.round} · ${G.players[G.cur].name}`;
+  const kb=document.getElementById('kb-flag');
+  if(G.kuboCaller!==null){
+    kb.style.display='block';
+    kb.textContent=`KUBO! ${G.finalLeft} turn${G.finalLeft!==1?'s':''} left`;
+  } else kb.style.display='none';
+  document.getElementById('sc-row').innerHTML=
+    G.players.map(p=>`<div class="sc-pill">${p.name.slice(0,3)}: ${p.totalScore}</div>`).join('');
+}
+
+// ── BOARD ──
+let _prevRenderedHand=null; // Tracks card IDs per position for animation
+
+function renderBoard(){
+  const board=document.getElementById('board');
+  const n=CFG.n;
+  const templates={
+    2:`"top" 1fr "mid" auto "bot" 1fr / 1fr`,
+    3:`"top top" 1fr "rgt mid" auto "bot bot" 1fr / auto 1fr`,
+    4:`"lft top rgt" 1fr "lft mid rgt" auto "lft bot rgt" 1fr / auto 1fr auto`
+  };
+  board.style.cssText=`display:grid;grid-template:${templates[n]};gap:6px;width:100%;max-width:880px;flex:1`;
+
+  const layouts={
+    2:[{pi:1,z:'top'},{pi:0,z:'bot'}],
+    3:[{pi:1,z:'top'},{pi:2,z:'rgt'},{pi:0,z:'bot'}],
+    4:[{pi:1,z:'top'},{pi:2,z:'lft'},{pi:3,z:'rgt'},{pi:0,z:'bot'}]
+  };
+
+  let html='';
+  layouts[n].forEach(({pi,z})=>{ html+=buildZone(pi,z); });
+  html+=`<div class="zone center-zone" style="grid-area:mid">${buildPiles()}</div>`;
+  board.innerHTML=html;
+  board.onclick=boardClick;
+
+  // Save hand state after render (for next render's animation comparison)
+  _prevRenderedHand=G.players.map(p=>p.hand.map(c=>c?c.id:null));
+}
+
+function buildZone(pi,z){
+  const p=G.players[pi];
+  const isActive=pi===G.cur;
+  const isBot=z==='bot';
+  const prevHand=(_prevRenderedHand&&_prevRenderedHand[pi])||[];
+
+  let cardsHTML='';
+  p.hand.forEach((card,ci)=>{
+    if(card===null)return;
+    const selMatch=G.ap==='match-sel'&&pi===G.cur&&(G.ad.mSel||[]).includes(ci);
+    const isClickable=canClick(pi,ci);
+    const isKnown=p.known[ci]===true;
+    // Animate card if it's new or different from last render
+    const shouldAnimate=card.id!==prevHand[ci];
+
+    // Cards are ALWAYS face-down in hand
+    const cardStr=backCardHTML(pi,ci,card,selMatch,isClickable,isKnown,shouldAnimate);
+
+    if(isBot){
+      cardsHTML+=`<div class="card-wrap">
+        ${cardStr}
+        <div class="pos-dot${isKnown?' known':''}"></div>
+      </div>`;
+    } else {
+      cardsHTML+=`<div class="card-wrap">${cardStr}</div>`;
+    }
+  });
+
+  return `<div class="zone${isActive?' active-zone':''}" style="grid-area:${z}">
+    <div class="pname-row">
+      <div class="pname">${p.name}</div>
+      ${isActive?`<div class="turn-arrow">▶</div>`:''}
+      ${p.isAI?`<div class="ai-badge">AI</div>`:''}
+    </div>
+    <div class="p-hand">${cardsHTML}</div>
+  </div>`;
+}
+
+// Cards in hand are ALWAYS back-facing — all backs look identical
+function backCardHTML(pi,ci,card,sel,clickable,known,animate=false){
+  const classes=['card','back',sel?'hi':'',clickable?'can':'',animate?'card-new':''].filter(Boolean).join(' ');
+  return `<div class="${classes}" data-pi="${pi}" data-ci="${ci}">
+    <div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%">
+      ${svgBack()}
+    </div>
+  </div>`;
+}
+
+// Face-up card (for discard pile, peek modal, score reveal)
+function faceCardHTML(card,sel=false,clickable=false,pile='',pi=-1,ci=-1){
+  if(!card) return '';
+  const act=ACT[card.value];
+  const actCl=act?act.toLowerCase()+'-c':'';
+  const classes=['card',card.suit,sel?'hi':'',clickable?'can':'','flip-in'].filter(Boolean).join(' ');
+  const da=pi>=0?`data-pi="${pi}" data-ci="${ci}"`:pile?`data-pile="${pile}"`:'';
+  const art=svgSuitIcon(card.suit);
+  return `<div class="${classes}" ${da}>
+    <div class="cv">${card.value}</div>
+    <div class="cv br">${card.value}</div>
+    ${art}
+    <div class="cval">${card.value}</div>
+    ${act?`<div class="cact ${actCl}">${act}</div>`:''}
+  </div>`;
+}
+
+function buildPiles(){
+  const hCanDraw=G.phase==='play'&&G.cur===0&&!G.players[0].isAI&&!G.ap;
+  const topDisc=G.disc.length?G.disc[G.disc.length-1]:null;
+
+  const drawHTML=G.draw.length
+    ?`<div class="card back${hCanDraw?' can':''}" data-pile="draw" style="display:flex;align-items:center;justify-content:center">
+        ${svgBack()}
+      </div>`
+    :`<div class="empty-pile">✕</div>`;
+
+  const discHTML=topDisc
+    ?faceCardHTML(topDisc,false,hCanDraw,'disc')
+    :`<div class="empty-pile">✕</div>`;
+
+  return `<div class="piles">
+    <div class="pile-col">
+      <div class="pile-lbl">Draw</div>
+      ${drawHTML}
+      <div class="pile-cnt">${G.draw.length}</div>
+    </div>
+    <div class="pile-col">
+      <div class="pile-lbl">Discard</div>
+      ${discHTML}
+    </div>
+  </div>`;
+}
+
+// ── Which cards are clickable ──
+function canClick(pi,ci){
+  if(G.phase!=='play'||G.players[G.cur].isAI)return false;
+  if(MP.on&&G.cur!==MP.myPI)return false; // In MP: nur wenn du dran bist
+  const ap=G.ap,ic=pi===G.cur;
+  if(ap==='keep-replace'&&ic)return true;
+  if(ap==='disc-replace'&&ic)return true;
+  if(ap==='match-sel'&&ic)return true;
+  if(ap==='drawn-match-sel'&&ic)return true;
+  if(ap==='peek-act'&&ic)return true;
+  if(ap==='spy-act'&&!ic)return true;
+  if(ap==='swap-my'&&ic)return true;
+  if(ap==='swap-opp'&&!ic)return true;
+  if(ap==='swopp1'&&!ic)return true;
+  if(ap==='swopp2'&&!ic&&pi!==G.ad.op1)return true;
+  return false;
+}
+
+// ── Board click (event delegation) ──
+function boardClick(e){
+  const card=e.target.closest('.card');
+  if(!card)return;
+  if(card.dataset.pile==='draw'){humanDrawPile();return;}
+  if(card.dataset.pile==='disc'){humanDrawDisc();return;}
+  const pi=card.dataset.pi!==undefined?+card.dataset.pi:-1;
+  const ci=card.dataset.ci!==undefined?+card.dataset.ci:-1;
+  if(pi<0||ci<0)return;
+  handleCardClick(pi,ci);
+}
+
+function handleCardClick(pi,ci){
+  if(G.phase!=='play'||G.players[G.cur].isAI)return;
+  // MP-Gast: Karten-Klicks an Host weiterleiten
+  if(MP.on&&MP.mode==='guest'){
+    if(G.cur!==MP.myPI)return;
+    const ap=G.ap,ic=pi===G.cur;
+    if(ap==='keep-replace'&&ic)mpSend('keepReplace',{ci});
+    else if(ap==='disc-replace'&&ic)mpSend('discReplace',{ci});
+    else if((ap==='match-sel'||ap==='drawn-match-sel')&&ic)mpSend('toggleMatchSel',{ci});
+    else if(ap==='peek-act'&&ic)mpSend('peekAct',{ci});
+    else if(ap==='spy-act'&&!ic)mpSend('spyAct',{pi,ci});
+    else if(ap==='swap-my'&&ic)mpSend('swapMy',{ci});
+    else if(ap==='swap-opp'&&!ic)mpSend('swapOpp',{pi,ci});
+    else if(ap==='swopp1'&&!ic)mpSend('swOpp1',{pi,ci});
+    else if(ap==='swopp2'&&!ic&&pi!==G.ad.op1)mpSend('swOpp2',{pi,ci});
+    return;
+  }
+  const ap=G.ap,ic=pi===G.cur;
+  if(ap==='keep-replace'&&ic){doKeepReplace(ci);return;}
+  if(ap==='disc-replace'&&ic){doDiscReplace(ci);return;}
+  if(ap==='match-sel'&&ic){toggleMatchSel(ci);return;}
+  if(ap==='drawn-match-sel'&&ic){toggleMatchSel(ci);return;}
+  if(ap==='peek-act'&&ic){doPeekAct(ci);return;}
+  if(ap==='spy-act'&&!ic){doSpyAct(pi,ci);return;}
+  if(ap==='swap-my'&&ic){doSwapMy(ci);return;}
+  if(ap==='swap-opp'&&!ic){doSwapOpp(pi,ci);return;}
+  if(ap==='swopp1'&&!ic){doSwOpp1(pi,ci);return;}
+  if(ap==='swopp2'&&!ic&&pi!==G.ad.op1){doSwOpp2(pi,ci);return;}
+}
+
+// ── Action bar ──
+function renderActBar(){
+  const isH=G.cur===MP.myPI&&!G.players[G.cur].isAI;
+  const msg=document.getElementById('act-msg');
+  const btns=document.getElementById('act-btns');
+  const prev=document.getElementById('drawn-prev');
+  btns.innerHTML=''; prev.style.display='none';
+
+  if(!isH||G.phase!=='play'){
+    msg.textContent=G.players[G.cur].isAI?`${G.players[G.cur].name} is thinking…`:'';
+    return;
+  }
+  const ap=G.ap;
+
+  // Show drawn card preview
+  if(G.drawnCard&&(ap==='drawn'||ap==='keep-replace')){
+    prev.style.display='flex';
+    // card-draw animation: slides in from the side
+    const dc=G.drawnCard;
+    const dcHTML=faceCardHTML(dc).replace('flip-in','flip-in card-draw');
+    prev.innerHTML=`<span class="drawn-lbl">Drawn:</span>${dcHTML}`;
+  }
+
+  if(ap===null){
+    msg.textContent='Draw a card, declare a match, or call KUBO.';
+    addB(btns,'Draw from Pile','sec',humanDrawPile);
+    addB(btns,'Take Discard','sec',humanDrawDisc,!G.disc.length);
+    addB(btns,'Declare Match','sec',startMatch);
+    addB(btns,'Call KUBO!','kubo-btn',humanCallKubo,G.kuboCaller!==null);
+  } else if(ap==='drawn'){
+    const a=ACT[G.drawnCard.value];
+    msg.textContent=`You drew ${G.drawnCard.value}${a?' ('+a+')':''}. What do you do?`;
+    addB(btns,'Keep → replace a card','pri',()=>{G.ap='keep-replace';renderGame();});
+    addB(btns,'Discard it','sec',humanDiscardDrawn);
+    if(a&&G.drawnFrom==='draw') addB(btns,`Use ${a}`,'sec',humanUseAction);
+    addB(btns,'Throw as Match 🎯','sec',startDrawnMatch);
+  } else if(ap==='drawn-match-sel'){
+    const s=G.ad.mSel||[];
+    msg.textContent=`Drawn card (${G.drawnCard.value}) + wähle Hand-Karten die auch ${G.drawnCard.value} sind (${s.length} ausgewählt).`;
+    addB(btns,`Match bestätigen (${s.length+1} Karten)`,'pri',doDrawnMatch,s.length<1);
+    addB(btns,'← Zurück','sec',()=>{G.ap='drawn';G.ad={};renderGame();});
+  } else if(ap==='keep-replace'){
+    msg.textContent='Click one of YOUR cards below to replace it.';
+    addB(btns,'← Back','sec',()=>{G.ap='drawn';renderGame();});
+  } else if(ap==='disc-replace'){
+    msg.textContent='Click one of YOUR cards to replace it.';
+    addB(btns,'Put back ↩','sec',putCardBack);
+  } else if(ap==='match-sel'){
+    const s=G.ad.mSel||[];
+    msg.textContent=`Select 2–4 same-value cards (${s.length} selected), then confirm.`;
+    addB(btns,`Confirm Match (${s.length})`,'pri',doConfirmMatch,s.length<2);
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='peek-act'){
+    msg.textContent='Click one of YOUR cards to peek at it.';
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='spy-act'){
+    msg.textContent="Click an OPPONENT's card to spy on it.";
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='swap-my'){
+    msg.textContent='Click one of YOUR cards to swap away.';
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='swap-opp'){
+    msg.textContent=`Pos ${G.ad.myCI+1} selected. Click an OPPONENT's card to swap with.`;
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='swopp1'){
+    msg.textContent="House Rule: Click the first opponent's card.";
+    addB(btns,'← Cancel','sec',cancelAct);
+  } else if(ap==='swopp2'){
+    msg.textContent=`Now click a card from a DIFFERENT opponent.`;
+    addB(btns,'← Cancel','sec',cancelAct);
+  }
+}
+
+
+function addB(p,t,c,fn,dis=false){const b=mkBtn(t,c,fn,dis);p.appendChild(b);return b;}
+function mkBtn(t,c,fn,dis=false){
+  const b=document.createElement('button');
+  b.className=`btn ${c}`;b.textContent=t;b.disabled=dis;
+  b.addEventListener('click',fn);return b;
+}
+
+// ══════════════════════════════════════════════
+// FLYING CARD ANIMATION SYSTEM (A → B) — GSAP
+// GPU-composited transform animations, zero layout thrash
+// ══════════════════════════════════════════════
+const FLY = {
+  get layer(){ return document.getElementById('card-fly-layer'); },
+
+  // Get bounding rect of a DOM element (by selector or element)
+  rect(sel){
+    const el=typeof sel==='string'?document.querySelector(sel):sel;
+    if(!el)return null;
+    const r=el.getBoundingClientRect();
+    return {left:r.left,top:r.top,width:r.width,height:r.height};
+  },
+
+  // Create a card element pinned at 0,0 — GSAP moves it via transform
+  _make(card,w,h,faceDown){
+    let html;
+    if(faceDown){
+      html=`<div class="card back" style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${svgBack()}</div>`;
+    } else {
+      html=faceCardHTML(card).replace(/\bflip-in\b|\bcard-draw\b|\bcard-new\b/g,'');
+    }
+    const d=document.createElement('div');
+    d.innerHTML=html;
+    const el=d.firstChild;
+    // Fixed at origin — GSAP translates via transform (GPU layer, no reflow)
+    el.style.cssText+=';position:fixed;left:0;top:0;margin:0;z-index:495;pointer-events:none;will-change:transform';
+    return el;
+  },
+
+  // Fly a card from fromRect to toRect using GSAP (silky smooth)
+  fly(card, fromR, toR, {faceDown=false,delay=0,duration=0.7,onDone}={}){
+    if(!fromR||!toR)return;
+    const el=this._make(card,fromR.width,fromR.height,faceDown);
+    // Snap to start position + slight lift, then tween to destination
+    gsap.set(el,{x:fromR.left,y:fromR.top,scale:1.1});
+    this.layer.appendChild(el);
+    gsap.to(el,{
+      x:toR.left, y:toR.top, scale:1,
+      duration, delay,
+      ease:'power2.inOut',
+      onComplete(){ el.remove(); if(onDone) onDone(); }
+    });
+  },
+
+  // Swap: two cards arc past each other — staggered start for depth
+  swap(c1,r1,c2,r2,{duration=0.78}={}){
+    if(!r1||!r2)return;
+    [[c1,r1,r2,0,496],[c2,r2,r1,0.06,495]].forEach(([c,from,to,startDelay,zi])=>{
+      const el=this._make(c,from.width,from.height,true);
+      el.style.zIndex=zi;
+      gsap.set(el,{x:from.left,y:from.top,scale:1.12});
+      this.layer.appendChild(el);
+      gsap.to(el,{
+        x:to.left, y:to.top, scale:1,
+        duration, delay:startDelay,
+        ease:'power2.inOut',
+        onComplete(){ el.remove(); }
+      });
+    });
+  }
+};
+
+// Highlight two cards, then call callback (no popup — just a glow)
+function highlightSwap(sel1,sel2,holdMs,callback){
+  const e1=document.querySelector(sel1);
+  const e2=document.querySelector(sel2);
+  if(e1)e1.classList.add('swap-hi');
+  if(e2)e2.classList.add('swap-hi');
+  setTimeout(()=>{
+    if(e1)e1.classList.remove('swap-hi');
+    if(e2)e2.classList.remove('swap-hi');
+    callback();
+  },holdMs);
+}
+
+// ══════════════════════════════════════════════
+// HUMAN ACTIONS
+// ══════════════════════════════════════════════
+function humanDrawPile(){
+  if(MP.on&&MP.mode==='guest'){mpSend('drawPile');return;}
+  if(G.ap)return;
+  checkReshuffle();
+  if(!G.draw.length){setLog('Stapel leer!');return;}
+  const fromR=FLY.rect('[data-pile="draw"]');
+  G.drawnCard=G.draw.pop();G.drawnFrom='draw';G.ap='drawn';
+  renderGame();
+  // Card flies from draw pile → preview area
+  FLY.fly(G.drawnCard,fromR,FLY.rect('#drawn-prev .card'),{faceDown:true,duration:0.58});
+}
+function humanDrawDisc(){
+  if(MP.on&&MP.mode==='guest'){mpSend('drawDisc');return;}
+  if(G.ap)return;
+  if(!G.disc.length)return;
+  const fromR=FLY.rect('[data-pile="disc"]');
+  G.drawnCard=G.disc.pop();G.drawnFrom='disc';G.ap='disc-replace';
+  renderGame();
+  FLY.fly(G.drawnCard,fromR,FLY.rect('#drawn-prev .card'),{faceDown:false,duration:0.58});
+}
+function humanDiscardDrawn(){
+  if(MP.on&&MP.mode==='guest'){mpSend('discardDrawn');return;}
+  const fromR=FLY.rect('#drawn-prev .card');
+  const card=G.drawnCard;
+  G.disc.push(card);
+  setLog(`<span class="af-who">Du</span> hast vom <span class="af-src-pile">Stapel gezogen</span> und <b>${card.value}</b> abgeworfen.`);
+  clearDrawn();endTurn();
+  FLY.fly(card,fromR,FLY.rect('[data-pile="disc"]'),{faceDown:false,duration:0.56});
+}
+function doKeepReplace(ci){
+  const fromR=FLY.rect('#drawn-prev .card');
+  const oldR=FLY.rect(`[data-pi="0"][data-ci="${ci}"]`);
+  const drawnCard=G.drawnCard,oldCard=G.players[0].hand[ci];
+  const src=G.drawnFrom==='disc'?`<span class="af-src-disc">Abwurfstapel</span>`:`<span class="af-src-pile">Stapel</span>`;
+  replaceCard(0,ci,drawnCard);
+  setLog(`<span class="af-who">Du</span> hast vom ${src} <b>${drawnCard.value}</b> gezogen → Pos ${ci+1} ersetzt.`);
+  clearDrawn();endTurn();
+  FLY.fly(drawnCard,fromR,FLY.rect(`[data-pi="0"][data-ci="${ci}"]`),{faceDown:true,duration:0.62});
+  if(oldCard)FLY.fly(oldCard,oldR,FLY.rect('[data-pile="disc"]'),{faceDown:false,delay:0.16,duration:0.56});
+}
+function doDiscReplace(ci){
+  const fromR=FLY.rect('#drawn-prev .card');
+  const oldR=FLY.rect(`[data-pi="0"][data-ci="${ci}"]`);
+  const drawnCard=G.drawnCard,oldCard=G.players[0].hand[ci];
+  replaceCard(0,ci,drawnCard);
+  setLog(`<span class="af-who">Du</span> hast <b>${drawnCard.value}</b> vom <span class="af-src-disc">Abwurfstapel</span> genommen → Pos ${ci+1} ersetzt.`);
+  clearDrawn();endTurn();
+  FLY.fly(drawnCard,fromR,FLY.rect(`[data-pi="0"][data-ci="${ci}"]`),{faceDown:true,duration:0.62});
+  if(oldCard)FLY.fly(oldCard,oldR,FLY.rect('[data-pile="disc"]'),{faceDown:false,delay:0.16,duration:0.56});
+}
+function replaceCard(pi,ci,newCard){
+  const p=G.players[pi];
+  G.disc.push(p.hand[ci]);
+  p.hand[ci]=newCard;
+  if(pi===G.cur)p.known[ci]=true;
+}
+function humanUseAction(){
+  if(MP.on&&MP.mode==='guest'){mpSend('useAction');return;}
+  const a=ACT[G.drawnCard.value];
+  G.ad={actCard:G.drawnCard};
+  G.drawnCard=null;G.drawnFrom=null;
+  if(a==='Peek')G.ap='peek-act';
+  else if(a==='Spy')G.ap='spy-act';
+  else G.ap=CFG.swapOpp?'swopp1':'swap-my';
+  renderGame();
+}
+function doPeekAct(ci){
+  const p=G.players[G.cur],card=p.hand[ci];
+  p.known[ci]=true;
+  discActCard();
+  setLog(`<span class="af-who">${p.name}</span> hat <b>Peek</b> genutzt — Pos ${ci+1} angeschaut.`);
+  // MP: privates Modal via State-Sync an Gast schicken
+  if(MP.on&&G.cur!==0){
+    G._guestModal={pi:G.cur,title:'👀 Peek',msg:`Deine Karte an Pos ${ci+1}:`,html:faceCardHTML(card,false,false,'','','')};
+    renderGame();return;
+  }
+  showModal('👀 Peek',`Your card at position ${ci+1} is:`,
+    [faceCardHTML(card,false,false,'','','')],
+    [{txt:'Got it!',cls:'pri',fn:()=>{hideModal();endTurn();}}]);
+}
+function doSpyAct(pi,ci){
+  const tp=G.players[pi],card=tp.hand[ci];
+  discActCard();
+  setLog(`<span class="af-who">${G.players[G.cur].name}</span> hat <b>Spy</b> genutzt — ${tp.name}s Pos ${ci+1} angeschaut.`);
+  // MP: privates Modal nur für den aktuellen Spieler
+  if(MP.on&&G.cur!==0){
+    G._guestModal={pi:G.cur,title:'🕵️ Spy',msg:`${tp.name}'s Karte an Pos ${ci+1}:`,html:faceCardHTML(card)};
+    renderGame();return;
+  }
+  showModal('🕵️ Spy',`${tp.name}'s card at position ${ci+1} is:`,
+    [faceCardHTML(card)],
+    [{txt:'Got it!',cls:'pri',fn:()=>{hideModal();endTurn();}}]);
+}
+function doSwapMy(ci){G.ad.myCI=ci;G.ap='swap-opp';renderGame();}
+function doSwapOpp(pi,ci){
+  const me=G.players[G.cur],opp=G.players[pi],mc=G.ad.myCI;
+  const r1=FLY.rect(`[data-pi="${G.cur}"][data-ci="${mc}"]`);
+  const r2=FLY.rect(`[data-pi="${pi}"][data-ci="${ci}"]`);
+  const c1=me.hand[mc],c2=opp.hand[ci];
+  highlightSwap(`[data-pi="${G.cur}"][data-ci="${mc}"]`,`[data-pi="${pi}"][data-ci="${ci}"]`,800,()=>{
+    const tmp=me.hand[mc];me.hand[mc]=opp.hand[ci];opp.hand[ci]=tmp;
+    delete me.known[mc];
+    if(opp.isAI)delete opp.known[ci];
+    discActCard();
+    setLog(`<span class="af-who">${me.name}</span> hat <b>Swap</b> genutzt — Pos ${mc+1} ↔ ${opp.name}s Pos ${ci+1}.`);
+    endTurn();
+    FLY.swap(c1,r1,c2,r2);
+  });
+}
+function doSwOpp1(pi,ci){G.ad.op1=pi;G.ad.oc1=ci;G.ap='swopp2';renderGame();}
+function doSwOpp2(pi,ci){
+  const p1=G.players[G.ad.op1],p2=G.players[pi],c1i=G.ad.oc1;
+  const r1=FLY.rect(`[data-pi="${G.ad.op1}"][data-ci="${c1i}"]`);
+  const r2=FLY.rect(`[data-pi="${pi}"][data-ci="${ci}"]`);
+  const c1=p1.hand[c1i],c2=p2.hand[ci];
+  highlightSwap(`[data-pi="${G.ad.op1}"][data-ci="${c1i}"]`,`[data-pi="${pi}"][data-ci="${ci}"]`,800,()=>{
+    const tmp=p1.hand[c1i];p1.hand[c1i]=p2.hand[ci];p2.hand[ci]=tmp;
+    if(p1.isAI)delete p1.known[c1i];
+    if(p2.isAI)delete p2.known[ci];
+    discActCard();
+    setLog(`<span class="af-who">Du</span> hast <b>Swap</b> genutzt — ${p1.name} Pos ${c1i+1} ↔ ${p2.name} Pos ${ci+1}.`);
+    endTurn();
+    FLY.swap(c1,r1,c2,r2);
+  });
+}
+function discActCard(){if(G.ad.actCard)G.disc.push(G.ad.actCard);G.ap=null;G.ad={};}
+function humanCallKubo(){
+  if(MP.on&&MP.mode==='guest'){mpSend('callKubo');return;}
+  if(G.kuboCaller!==null)return;
+  G.kuboCaller=0;G.finalLeft=CFG.n-1;
+  setLog(`<span class="af-who">Du</span> rufst <b>KUBO!</b> Alle haben noch ${CFG.n-1} Zug${CFG.n-1!==1?'e':''}.`);endTurn();
+}
+function cancelAct(){
+  if(MP.on&&MP.mode==='guest'){mpSend('cancelAct');return;}
+  if(G.drawnCard){if(G.drawnFrom==='draw')G.draw.push(G.drawnCard);else G.disc.push(G.drawnCard);}
+  G.drawnCard=null;G.drawnFrom=null;G.ap=null;G.ad={};
+  renderGame();
+}
+function putCardBack(){
+  if(MP.on&&MP.mode==='guest'){mpSend('putCardBack');return;}
+  // Return card to discard — turn does NOT end, player can now draw from pile or take discard again
+  G.disc.push(G.drawnCard);
+  G.drawnCard=null;G.drawnFrom=null;G.ap=null;G.ad={};
+  setLog(`<span class="af-who">Du</span> hast die Karte zurückgelegt — zieh vom Stapel oder nimm den Abwurf.`);
+  renderGame();
+}
+function clearDrawn(){G.drawnCard=null;G.drawnFrom=null;G.ap=null;}
+
+// ══════════════════════════════════════════════
+// MATCH
+// ══════════════════════════════════════════════
+function startMatch(){
+  if(MP.on&&MP.mode==='guest'){mpSend('startMatch');return;}
+  G.ap='match-sel';G.ad={mSel:[]};renderGame();
+}
+function startDrawnMatch(){
+  if(MP.on&&MP.mode==='guest'){mpSend('startDrawnMatch');return;}
+  G.ap='drawn-match-sel';G.ad={mSel:[]};renderGame();
+}
+function doDrawnMatch(){
+  if(MP.on&&MP.mode==='guest'){mpSend('confirmDrawnMatch');return;}
+  const p=G.players[G.cur],sel=G.ad.mSel;
+  const drawnCard=G.drawnCard;
+  const handCards=sel.map(i=>p.hand[i]);
+  const allMatch=handCards.every(c=>c&&c.value===drawnCard.value);
+  if(!allMatch){
+    // Penalty: drawn card goes to discard + 1 extra penalty card
+    G.disc.push(drawnCard);
+    checkReshuffle();
+    let penaltyCard=null;
+    if(G.draw.length){
+      penaltyCard=G.draw.pop();
+      const emptySlot=p.hand.indexOf(null);
+      if(emptySlot>=0) p.hand[emptySlot]=penaltyCard;
+      else p.hand.push(penaltyCard);
+    }
+    G.drawnCard=null;G.drawnFrom=null;G.ap=null;G.ad={};
+    setLog(`<span class="af-who">${p.name}</span> hat einen Match versucht — <b>fehlgeschlagen! +1 Strafkarte.</b>`);
+    if(MP.on){endTurn();return;}
+    showModal('❌ Match Fehlgeschlagen!',
+      `Karten stimmen nicht! Gezogene Karte (${drawnCard.value}) abgelegt${penaltyCard?` + Strafkarte (${penaltyCard.value}) auf deine Hand`:''}`,
+      [faceCardHTML(drawnCard),...handCards.map(c=>faceCardHTML(c))],
+      [{txt:'OK',cls:'dan',fn:()=>{hideModal();endTurn();}}]);
+    return;
+  }
+  // Erfolg: gezogene Karte + alle gewählten Handkarten ablegen
+  G.disc.push(drawnCard);
+  sel.forEach(i=>{ G.disc.push(p.hand[i]); p.hand[i]=null; delete p.known[i]; });
+  const total=sel.length+1;
+  setLog(`<span class="af-who">${p.name}</span> hat <b>${total}× ${drawnCard.value}</b> gematcht! −${sel.length} Karten.`);
+  G.drawnCard=null;G.drawnFrom=null;G.ap=null;G.ad={};
+  if(MP.on){endTurn();return;}
+  showModal('✅ Match!',
+    `${total}× ${drawnCard.value} abgelegt — ${sel.length} Karten weniger!`,
+    [faceCardHTML(drawnCard),...handCards.map(c=>faceCardHTML(c))],
+    [{txt:'Weiter',cls:'pri',fn:()=>{hideModal();endTurn();}}]);
+}
+function toggleMatchSel(ci){
+  const s=G.ad.mSel,p=s.indexOf(ci);
+  if(p>=0)s.splice(p,1);
+  else if(s.length<4)s.push(ci);
+  renderGame();
+}
+function doConfirmMatch(){
+  if(MP.on&&MP.mode==='guest'){mpSend('confirmMatch');return;}
+  const p=G.players[G.cur],sel=G.ad.mSel;
+  const cards=sel.map(i=>p.hand[i]),val=cards[0].value;
+  const ok=cards.every(c=>c.value===val);
+  if(!ok){
+    // Penalty: draw 1 card from pile and add to hand — selected cards stay in hand
+    checkReshuffle();
+    let penaltyCard=null;
+    if(G.draw.length){
+      penaltyCard=G.draw.pop();
+      // Add to first empty slot, or push to end if hand is full
+      const emptySlot=p.hand.indexOf(null);
+      if(emptySlot>=0) p.hand[emptySlot]=penaltyCard;
+      else p.hand.push(penaltyCard);
+    }
+    G.ap=null;G.ad={};
+    setLog(`<span class="af-who">${p.name}</span> hat ein Match versucht — <b>fehlgeschlagen! +1 Strafkarte.</b>`);
+    if(MP.on){endTurn();return;}
+    showModal('❌ Match Fehlgeschlagen!',
+      `Diese Karten passen nicht! Du bekommst eine Strafkarte.${penaltyCard?` (+${penaltyCard.value} auf deine Hand)`:''}`,
+      cards.map(c=>faceCardHTML(c)),
+      [{txt:'OK',cls:'dan',fn:()=>{hideModal();endTurn();}}]);
+    return;
+  }
+  // Erfolg: alle gewählten Karten ablegen
+  sel.forEach(i=>{ G.disc.push(p.hand[i]); p.hand[i]=null; delete p.known[i]; });
+  setLog(`<span class="af-who">${p.name}</span> hat <b>${sel.length}× ${val}</b> gematcht! −${sel.length} Karten.`);
+  G.ap=null;G.ad={};
+  if(MP.on){endTurn();return;}
+  showModal('✅ Match!',
+    `${sel.length}× ${val} abgelegt — ${sel.length} Karten weniger!`,
+    cards.map(c=>faceCardHTML(c)),
+    [{txt:'Weiter',cls:'pri',fn:()=>{hideModal();endTurn();}}]);
+}
+
+// ══════════════════════════════════════════════
+// TURN FLOW
+// ══════════════════════════════════════════════
+function endTurn(){
+  G._guestModal=null;
+  G.ap=null;G.ad={};G.drawnCard=null;G.drawnFrom=null;
+
+  if(G.kuboCaller!==null&&G.cur!==G.kuboCaller){
+    G.finalLeft--;
+    if(G.finalLeft<=0){setTimeout(doEndRound,150);return;}
+  }
+
+  let next=(G.cur+1)%CFG.n;
+  if(G.kuboCaller!==null&&next===G.kuboCaller)next=(next+1)%CFG.n;
+  G.cur=next;
+  renderGame();
+  flashTurn();
+  if(G.players[G.cur].isAI)setTimeout(aiTurn,900+Math.random()*500);
+}
+function checkReshuffle(){
+  if(G.draw.length||G.disc.length<=1)return;
+  const top=G.disc.pop();
+  G.draw=shuffle(G.disc);G.disc=[top];
+  setLog('Discard reshuffled into draw pile.');
+}
+function setLog(m){G.log=m;}
+
+// ══════════════════════════════════════════════
+// AI
+// ══════════════════════════════════════════════
+function aiTurn(){
+  const pi=G.cur,p=G.players[pi];
+  const knownSum=Object.keys(p.known).reduce((s,i)=>p.hand[+i]?s+p.hand[+i].value:s,0);
+  const unkN=p.hand.filter((c,i)=>c!==null&&!p.known[i]).length;
+  const est=knownSum+unkN*6;
+
+  if(G.kuboCaller===null&&est<=8&&Math.random()<.65){
+    G.kuboCaller=pi;G.finalLeft=CFG.n-1;
+    setLog(`<span class="af-who">${p.name}</span> ruft <b>KUBO!</b>`);endTurn();return;
+  }
+
+  const match=aiFindMatch(p);
+  if(match){aiDoMatch(p,pi,match);return;}
+
+  // Takes from discard pile
+  const dt=G.disc.length?G.disc[G.disc.length-1]:null;
+  if(dt){const hi=aiHigh(p);if(hi!==-1&&dt.value<p.hand[hi].value&&dt.value<=5){
+    const discR=FLY.rect('[data-pile="disc"]');
+    const handR=FLY.rect(`[data-pi="${pi}"][data-ci="${hi}"]`);
+    const oldCard=p.hand[hi];
+    const t=G.disc.pop();replaceCard(pi,hi,t);if(pi!==0)p.known[hi]=true;
+    setLog(`<span class="af-who">${p.name}</span> hat <b>${t.value}</b> vom <span class="af-src-disc">Abwurfstapel</span> genommen — legt <b>${oldCard.value}</b> ab.`);
+    endTurn();
+    // Discard card flies face-up to AI hand (it was visible), old card flies face-up to discard
+    const newHandR=FLY.rect(`[data-pi="${pi}"][data-ci="${hi}"]`);
+    const newDiscR=FLY.rect('[data-pile="disc"]');
+    FLY.fly(t,discR,newHandR,{faceDown:false,duration:0.7});
+    if(oldCard)FLY.fly(oldCard,handR,newDiscR,{faceDown:false,delay:0.22,duration:0.65});
+    return;
+  }}
+
+  // Draws from pile
+  const pileR=FLY.rect('[data-pile="draw"]'); // capture before pop
+  checkReshuffle();
+  if(!G.draw.length){endTurn();return;}
+  const drawn=G.draw.pop();
+  const act=ACT[drawn.value];
+
+  if(act&&Math.random()<.72){G.disc.push(drawn);aiDoAction(p,pi,act);return;}
+
+  const hi=aiHigh(p);
+  if(hi!==-1&&drawn.value<p.hand[hi].value){
+    const handR=FLY.rect(`[data-pi="${pi}"][data-ci="${hi}"]`);
+    const oldCard=p.hand[hi];
+    replaceCard(pi,hi,drawn);if(pi!==0)p.known[hi]=true;
+    setLog(`<span class="af-who">${p.name}</span> hat vom <span class="af-src-pile">Stapel</span> gezogen — legt <b>${oldCard.value}</b> ab.`);
+    endTurn();
+    const newHandR=FLY.rect(`[data-pi="${pi}"][data-ci="${hi}"]`);
+    const discR=FLY.rect('[data-pile="disc"]');
+    FLY.fly(drawn,pileR,newHandR,{faceDown:true,duration:0.7}); // new card face-down (secret)
+    if(oldCard)FLY.fly(oldCard,handR,discR,{faceDown:false,delay:0.22,duration:0.65}); // old card face-up (player sees what was discarded)
+  } else if(drawn.value<=4){
+    const uk=p.hand.map((c,i)=>({c,i})).filter(({c,i})=>c!==null&&!p.known[i]).map(({i})=>i);
+    if(uk.length){
+      const r=uk[0];
+      const handR=FLY.rect(`[data-pi="${pi}"][data-ci="${r}"]`);
+      const oldCard=p.hand[r];
+      replaceCard(pi,r,drawn);if(pi!==0)p.known[r]=true;
+      setLog(`<span class="af-who">${p.name}</span> hat vom <span class="af-src-pile">Stapel</span> gezogen — legt <b>${oldCard.value}</b> ab.`);
+      endTurn();
+      const newHandR=FLY.rect(`[data-pi="${pi}"][data-ci="${r}"]`);
+      const discR=FLY.rect('[data-pile="disc"]');
+      FLY.fly(drawn,pileR,newHandR,{faceDown:true,duration:0.7});
+      if(oldCard)FLY.fly(oldCard,handR,discR,{faceDown:false,delay:0.22,duration:0.65});
+    } else {
+      G.disc.push(drawn);
+      setLog(`<span class="af-who">${p.name}</span> hat vom <span class="af-src-pile">Stapel</span> gezogen und <b>${drawn.value}</b> abgeworfen.`);
+      endTurn();
+      const discR=FLY.rect('[data-pile="disc"]');
+      FLY.fly(drawn,pileR,discR,{faceDown:false,duration:0.65}); // discarded card visible
+    }
+  } else {
+    G.disc.push(drawn);
+    setLog(`<span class="af-who">${p.name}</span> hat vom <span class="af-src-pile">Stapel</span> gezogen und <b>${drawn.value}</b> abgeworfen.`);
+    endTurn();
+    const discR=FLY.rect('[data-pile="disc"]');
+    FLY.fly(drawn,pileR,discR,{faceDown:false,duration:0.65}); // discarded card visible
+  }
+}
+function aiHigh(p){let mx=-1,mi=-1;Object.keys(p.known).forEach(i=>{const ii=+i;if(p.hand[ii]&&p.hand[ii].value>mx){mx=p.hand[ii].value;mi=ii;}});return mi;}
+function aiFindMatch(p){
+  const cnt={};
+  p.hand.forEach((c,i)=>{if(!c||!p.known[i])return;if(!cnt[c.value])cnt[c.value]=[];cnt[c.value].push(i);});
+  let best=null;
+  Object.values(cnt).forEach(a=>{if(a.length>=2&&(!best||a.length>best.length))best=a;});
+  return best;
+}
+function aiDoMatch(p,pi,ids){
+  const val=p.hand[ids[0]].value;
+  if(!ids.every(i=>p.hand[i]&&p.hand[i].value===val)){
+    // Penalty: draw 1 card and add to hand
+    checkReshuffle();
+    if(G.draw.length){
+      const penaltyCard=G.draw.pop();
+      const emptySlot=p.hand.indexOf(null);
+      if(emptySlot>=0) p.hand[emptySlot]=penaltyCard;
+      else p.hand.push(penaltyCard);
+    }
+    setLog(`<span class="af-who">${p.name}</span> hat ein Match versucht — <b>fehlgeschlagen! +1 Strafkarte.</b>`);
+    endTurn();return;
+  }
+  // Hand-Match: ablegen, keine Ersatzkarte
+  ids.forEach(i=>{ G.disc.push(p.hand[i]); p.hand[i]=null; delete p.known[i]; });
+  setLog(`<span class="af-who">${p.name}</span> hat <b>${ids.length}× ${val}</b> gematcht! −${ids.length} Karten.`);endTurn();
+}
+function aiDoAction(p,pi,act){
+  if(act==='Peek'){
+    const uk=p.hand.map((c,i)=>({c,i})).filter(({c,i})=>c!==null&&!p.known[i]).map(({i})=>i);
+    if(uk.length)p.known[uk[0]]=true;
+    setLog(`<span class="af-who">${p.name}</span> nutzte <b>Peek</b> (eigene Karte angeschaut).`);
+    endTurn();
+  } else if(act==='Spy'){
+    setLog(`<span class="af-who">${p.name}</span> nutzte <b>Spy</b> (gegnerische Karte angeschaut).`);
+    endTurn();
+  } else {
+    // Swap — capture positions BEFORE, then show what happened
+    const hi=aiHigh(p);
+    let didSwap=false;
+    if(hi!==-1&&!CFG.swapOpp){
+      const opps=G.players.filter((_,i)=>i!==pi&&G.players[i].hand.some(c=>c!==null));
+      if(opps.length){
+        const opp=opps[0];
+        const vc=opp.hand.map((c,i)=>({c,i})).filter(({c})=>c!==null);
+        if(vc.length){
+          const oi=vc[0|Math.random()*vc.length].i;
+          // Capture rects BEFORE state change
+          const r1=FLY.rect(`[data-pi="${pi}"][data-ci="${hi}"]`);
+          const r2=FLY.rect(`[data-pi="${opp.id}"][data-ci="${oi}"]`);
+          const aiCard=p.hand[hi],oppCard=opp.hand[oi];
+          const sel1=`[data-pi="${pi}"][data-ci="${hi}"]`;
+          const sel2=`[data-pi="${opp.id}"][data-ci="${oi}"]`;
+          // Highlight both cards for 700ms, then swap + fly
+          highlightSwap(sel1,sel2,1100,()=>{
+            const tmp=p.hand[hi];p.hand[hi]=opp.hand[oi];opp.hand[oi]=tmp;
+            delete p.known[hi];if(opp.isAI)delete opp.known[oi];
+            setLog(`<span class="af-who">${p.name}</span> nutzte <b>Swap</b> — Karten getauscht!`);
+            endTurn();
+            FLY.swap(aiCard,r1,oppCard,r2);
+          });
+          didSwap=true;
+        }
+      }
+    }
+    if(!didSwap){
+      setLog(`<span class="af-who">${p.name}</span> nutzte <b>Swap</b> (kein Tausch möglich).`);
+      endTurn();
+    }
+  }
+}
+
+// ══════════════════════════════════════════════
+// SCORING
+// ══════════════════════════════════════════════
+function doEndRound(){
+  G.phase='score';
+  const hs=G.players.map(p=>p.hand.filter(c=>c!==null).reduce((s,c)=>s+c.value,0));
+
+  // Kamikaze check
+  let kami=-1;
+  G.players.forEach((p,i)=>{
+    const cards=p.hand.filter(c=>c!==null);
+    if(cards.filter(c=>c.value===12).length===2&&cards.filter(c=>c.value===13).length===2&&cards.length===4)kami=i;
+  });
+
+  const gains=hs.map(s=>s),specs=G.players.map(()=>'');
+
+  if(kami>=0){
+    G.players.forEach((_,i)=>{
+      if(i===kami){gains[i]=0;specs[i]='💥 KAMIKAZE!';}else{gains[i]=50;specs[i]='+50';}
+    });
+    G.lastWinners=[kami];
+  } else {
+    const mn=Math.min(...hs),tied=hs.reduce((a,s,i)=>s===mn?[...a,i]:a,[]);
+    if(G.kuboCaller!==null){
+      if(hs[G.kuboCaller]===mn){
+        gains[G.kuboCaller]=0;specs[G.kuboCaller]='🎯 KUBO wins!';G.lastWinners=[G.kuboCaller];
+      } else {
+        gains[G.kuboCaller]=hs[G.kuboCaller]+5;specs[G.kuboCaller]='⚠️ +5 penalty';
+        tied.forEach(i=>{gains[i]=0;specs[i]='🏅 Winner!';});G.lastWinners=[...tied];
+      }
+    } else {
+      tied.forEach(i=>{gains[i]=0;specs[i]='🏅 Winner!';});G.lastWinners=[...tied];
+    }
+  }
+
+  G.players.forEach((p,i)=>{
+    p.totalScore+=gains[i];
+    if(p.totalScore===100)p.totalScore=50;
+  });
+
+  G._score={gains,specs,hs,kami}; // für MP-Gäste
+  renderScore(gains,specs,hs,kami);
+}
+
+function renderScore(gains,specs,hs,kami){
+  const wN=G.lastWinners.map(i=>G.players[i].name);
+  let titleText = kami>=0
+    ?`💥 KAMIKAZE by ${G.players[kami].name}!`
+    :`Round ${G.round} — ${wN.join(' & ')} win${wN.length===1?'s':''}!`;
+  document.getElementById('sc-title').textContent=titleText;
+
+  // Show clear KUBO result explanation
+  let kuboMsg='';
+  if(kami<0 && G.kuboCaller!==null){
+    const kp=G.players[G.kuboCaller];
+    const mn=Math.min(...hs);
+    if(hs[G.kuboCaller]===mn){
+      kuboMsg=`✅ ${kp.name} called KUBO with the lowest score (${hs[G.kuboCaller]} pts) → +0 points!`;
+    } else {
+      const winner=G.players[G.lastWinners[0]];
+      kuboMsg=`❌ ${kp.name} called KUBO (${hs[G.kuboCaller]} pts) but ${winner.name} had less (${hs[winner.id]} pts) → penalty: +${gains[G.kuboCaller]} pts`;
+    }
+  }
+  let kuboEl=document.getElementById('kubo-result-msg');
+  if(!kuboEl){
+    kuboEl=document.createElement('div');
+    kuboEl.id='kubo-result-msg';
+    kuboEl.style.cssText='font-size:.75rem;padding:6px 12px;border-radius:8px;text-align:center;max-width:440px;margin-bottom:4px;font-weight:600';
+    document.getElementById('sc-title').insertAdjacentElement('afterend',kuboEl);
+  }
+  if(kuboMsg){
+    kuboEl.textContent=kuboMsg;
+    kuboEl.style.background='rgba(255,255,255,.07)';
+    kuboEl.style.display='block';
+  } else {
+    kuboEl.style.display='none';
+  }
+
+  const handsEl=document.getElementById('sc-hands');
+  handsEl.innerHTML='';
+  G.players.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='hblk';
+    d.innerHTML=`<div class="hname">${p.name} (${hs[i]} pts)</div>`;
+    const row=document.createElement('div');row.className='hcards';
+    row.innerHTML=p.hand.filter(c=>c!==null).map(c=>faceCardHTML(c)).join('');
+    d.appendChild(row);handsEl.appendChild(d);
+  });
+
+  const tbl=document.getElementById('sc-tbl');
+  tbl.innerHTML=`<div class="sr hdr"><span>Player</span><span>Round</span><span>Total</span></div>`;
+  [...G.players].sort((a,b)=>a.totalScore-b.totalScore).forEach(p=>{
+    const i=p.id,mn=Math.min(...G.players.map(x=>x.totalScore)),win=p.totalScore===mn;
+    const row=document.createElement('div');row.className='sr'+(win?' win':'');
+    row.innerHTML=`<span>${p.name} <span class="sp">${specs[i]}</span></span><span>+${gains[i]}</span><span>${p.totalScore}</span>`;
+    tbl.appendChild(row);
+  });
+
+  const over=G.players.some(p=>p.totalScore>=101);
+  const nb=document.getElementById('sc-next');
+  if(over){nb.textContent='Final Results →';nb.onclick=MP.on&&MP.mode==='guest'?()=>mpSend('nextRound'):showGameOver;}
+  else{nb.textContent='Next Round →';nb.onclick=MP.on&&MP.mode==='guest'?()=>mpSend('nextRound'):()=>newRound();}
+  show('s-score');
+  if(MP.on&&MP.mode==='host')mpBroadcast();
+}
+
+function showGameOver(){
+  const s=[...G.players].sort((a,b)=>a.totalScore-b.totalScore),mn=s[0].totalScore,wins=s.filter(p=>p.totalScore===mn);
+  document.getElementById('go-title').textContent=wins.length===1?`${wins[0].name} Wins!`:`${wins.map(p=>p.name).join(' & ')} Win!`;
+  document.getElementById('go-sub').textContent=`Game over after ${G.round} rounds`;
+  const tbl=document.getElementById('go-tbl');
+  tbl.innerHTML=`<div class="sr hdr"><span>Player</span><span></span><span>Score</span></div>`;
+  s.forEach(p=>{
+    const row=document.createElement('div');row.className='sr'+(p.totalScore===mn?' win':'');
+    row.innerHTML=`<span>${p.name}</span><span>${p.totalScore===mn?'🏆':''}</span><span>${p.totalScore}</span>`;
+    tbl.appendChild(row);
+  });
+  show('s-gameover');
+}
+
+// ══════════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════════
+function showModal(title,msg,cHTML,btns){
+  document.getElementById('mt').textContent=title;
+  document.getElementById('mm').textContent=msg;
+  document.getElementById('mc').innerHTML=cHTML.join('');
+  const mb=document.getElementById('mb');mb.innerHTML='';
+  btns.forEach(({txt,cls,fn})=>{
+    const b=document.createElement('button');
+    b.className=`btn ${cls}`;b.textContent=txt;
+    b.addEventListener('click',fn);mb.appendChild(b);
+  });
+  document.getElementById('modal').classList.add('on');
+}
+function hideModal(){document.getElementById('modal').classList.remove('on');}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function show(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+// Init
+pickN(2);
+</script>
+</body>
+</html>
